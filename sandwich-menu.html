@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>곡성 특산물로 만든 샌드위치 메뉴 개발</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif;background:#F9FBF7;min-height:100vh;}
+  button{cursor:pointer;font-family:inherit;}
+  input,textarea{font-family:inherit;}
+  textarea{resize:none;}
+
+  /* 헤더 */
+  .header{background:linear-gradient(150deg,#2E7D32 0%,#4CAF50 50%,#8BC34A 100%);padding-bottom:0;}
+  .header-inner{text-align:center;padding:18px 16px 12px;}
+  .header h1{font-size:17px;font-weight:900;color:#fff;line-height:1.35;letter-spacing:-.3px;text-shadow:0 2px 6px rgba(0,0,0,.22);margin:5px 0 3px;}
+  .header p{font-size:11px;color:rgba(255,255,255,.9);font-weight:600;}
+  .tabs{display:flex;}
+  .tab-btn{flex:1;padding:11px 0;border:none;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;}
+  .tab-btn.active{background:#F9FBF7;color:#2E7D32;border-radius:10px 10px 0 0;}
+  .tab-btn.inactive{background:rgba(0,0,0,.18);color:rgba(255,255,255,.9);}
+
+  /* 컨테이너 */
+  .container{max-width:480px;margin:0 auto;padding:16px 15px 80px;}
+
+  /* 스텝 */
+  .steps{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:16px;}
+  .step-item{display:flex;align-items:center;gap:5px;background:#F0F0F0;color:#bbb;border:2px solid #E0E0E0;border-radius:20px;padding:4px 13px;font-size:12px;font-weight:700;}
+  .step-item.active{background:#fff;color:#2E7D32;border-color:#4CAF50;}
+  .step-num{width:17px;height:17px;border-radius:50%;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:900;background:#ddd;color:#fff;}
+  .step-item.active .step-num{background:#2E7D32;}
+  .step-done .step-num{background:#4CAF50;}
+
+  /* 안내 박스 */
+  .info-box{background:#F1F8E9;border:2px solid #A5D6A7;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#2E7D32;line-height:1.65;}
+  .badge{display:inline-block;color:#fff;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:700;}
+  .badge-gok{background:#2E7D32;}
+  .badge-sam{background:#558B2F;}
+
+  /* 카테고리 */
+  .cat-label{display:flex;align-items:center;gap:7px;margin-bottom:9px;}
+  .cat-label span{font-size:14px;font-weight:800;color:#333;}
+  .req-badge{font-size:10px;border-radius:6px;padding:2px 7px;font-weight:700;}
+  .req-single{background:#FFF0EB;color:#FF6B35;}
+  .req-multi{background:#E8F5E9;color:#2E7D32;}
+  .req-opt{background:#F5F5F5;color:#888;}
+
+  /* 재료 버튼 */
+  .item-grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:0;}
+  .item-btn{display:flex;flex-direction:column;align-items:center;padding:9px 11px 7px;border-radius:13px;min-width:68px;border:2px solid #E8E8E8;background:#fff;cursor:pointer;position:relative;transition:all .13s;box-shadow:0 1px 4px rgba(0,0,0,.07);}
+  .item-btn.local{border-color:#A5D6A7;background:#F1F8E9;}
+  .item-btn.selected{border:2.5px solid #4CAF50;background:#E8F5E9;transform:scale(1.07);box-shadow:0 4px 12px rgba(46,125,50,.25);}
+  .item-badge{position:absolute;top:-7px;right:-4px;color:#fff;font-size:9px;font-weight:800;border-radius:6px;padding:1px 5px;}
+  .item-emoji{font-size:21px;}
+  .item-name{font-size:11px;font-weight:500;color:#444;margin-top:3px;text-align:center;line-height:1.3;}
+  .item-btn.selected .item-name{font-weight:700;color:#2E7D32;}
+  .item-cost{font-size:10px;color:#ccc;margin-top:2px;font-weight:600;}
+  .item-btn.selected .item-cost{color:#4CAF50;}
+
+  /* 이유 입력 */
+  .reason-box{margin-top:9px;background:#F1F8E9;border:1.5px solid #A5D6A7;border-radius:10px;padding:10px 13px;}
+  .reason-box label{display:block;font-size:11px;font-weight:800;color:#2E7D32;margin-bottom:6px;}
+  .reason-box textarea{width:100%;padding:8px 10px;border-radius:8px;border:1.5px solid #A5D6A7;font-size:12px;outline:none;line-height:1.65;background:#fff;color:#333;}
+  .reason-box textarea:focus{border-color:#4CAF50;}
+
+  /* 원가 박스 */
+  .cost-preview{background:#fff;border:2.5px solid #4CAF50;border-radius:14px;padding:13px 16px;margin-bottom:16px;display:none;}
+  .cost-preview.show{display:block;}
+  .cost-row{display:flex;justify-content:space-between;font-size:13px;color:#555;margin-bottom:5px;}
+  .cost-bar{height:8px;background:#F0F0F0;border-radius:8px;overflow:hidden;margin-top:9px;}
+  .cost-fill{height:100%;background:linear-gradient(90deg,#4CAF50,#8BC34A);transition:width .4s;}
+
+  /* 완성 버튼 */
+  .btn-main{width:100%;padding:15px;border-radius:14px;border:none;background:#E0E0E0;color:#fff;font-size:16px;font-weight:900;cursor:not-allowed;transition:all .2s;}
+  .btn-main.ready{background:linear-gradient(135deg,#2E7D32,#4CAF50);cursor:pointer;box-shadow:0 5px 18px rgba(46,125,50,.4);}
+
+  /* 로딩 */
+  .loading{text-align:center;padding:70px 20px;display:none;}
+  .loading.show{display:block;}
+  .loading-emoji{font-size:58px;display:inline-block;animation:bounce .9s ease-in-out infinite;}
+  @keyframes bounce{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(4deg)}}
+
+  /* 결과 카드 */
+  .result{display:none;}
+  .result.show{display:block;animation:fadeUp .45s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  .menu-card{background:#fff;border-radius:22px;overflow:hidden;border:3px solid #4CAF50;box-shadow:0 10px 40px rgba(46,125,50,.14);margin-bottom:14px;}
+  .card-illust{background:linear-gradient(160deg,#2E7D32 0%,#4CAF50 55%,#C5E1A5 100%);padding:18px 20px 10px;}
+  .card-section{padding:11px 18px;border-bottom:2px dashed #E8F5E9;}
+  .card-section:last-child{border-bottom:none;}
+  .section-label{font-size:11px;font-weight:700;color:#888;margin-bottom:6px;}
+  .tag{display:inline-block;border-radius:20px;padding:3px 11px;font-size:12px;margin:2px 3px 2px 0;}
+  .tag-local{background:#E8F5E9;color:#2E7D32;border:1.5px solid #A5D6A7;font-weight:700;}
+  .tag-normal{background:#F5F5F5;color:#666;border:1.5px solid #E8E8E8;font-weight:500;}
+
+  /* 소개글 모드 탭 */
+  .mode-tabs{display:flex;gap:8px;margin-bottom:12px;}
+  .mode-btn{flex:1;padding:9px 0;border-radius:9px;font-size:12px;font-weight:700;border:2px solid #E0E0E0;background:#fff;color:#888;transition:all .15s;}
+  .mode-btn.active{border-color:#4CAF50;background:#E8F5E9;color:#2E7D32;}
+
+  /* 슬라이더 */
+  input[type=range]{width:100%;accent-color:#4CAF50;cursor:pointer;}
+
+  /* 원가 분석 */
+  .cost-item{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #F5F5F5;font-size:13px;}
+  .cost-item span:last-child{font-weight:600;color:#444;}
+  .cost-item.local span:last-child{color:#2E7D32;}
+  .cost-summary{background:#F8F8F8;border-radius:10px;padding:10px 13px;margin-top:10px;}
+  .profit-bar{height:10px;background:#F0F0F0;border-radius:8px;overflow:hidden;margin-top:10px;}
+  .profit-fill{height:100%;transition:width .4s;}
+
+  /* 공유 버튼 */
+  .btn-share{width:100%;padding:15px;border-radius:14px;border:none;background:linear-gradient(135deg,#2E7D32,#4CAF50);color:#fff;font-size:15px;font-weight:900;box-shadow:0 5px 18px rgba(46,125,50,.38);margin-bottom:8px;transition:all .2s;}
+  .btn-share:disabled{background:#ccc;box-shadow:none;}
+  .save-msg{text-align:center;font-size:13px;font-weight:700;padding:4px 0;margin-bottom:10px;}
+
+  /* 발표 스크립트 */
+  .script-box{background:#EFF8FF;border:2px solid #90CAF9;border-radius:14px;padding:13px 16px;margin-bottom:14px;}
+  .script-inner{background:#fff;border-radius:9px;padding:11px 14px;border:1px solid #BBDEFB;font-size:13px;color:#333;line-height:1.9;}
+
+  /* 게시판 */
+  .board-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .post-card{background:#fff;border-radius:18px;border:2px solid #A5D6A7;box-shadow:0 3px 14px rgba(46,125,50,.09);margin-bottom:16px;overflow:hidden;}
+  .post-head{background:linear-gradient(135deg,#2E7D32,#4CAF50);padding:12px 16px;}
+  .post-section{padding:10px 16px;border-bottom:1px dashed #E8F5E9;}
+  .post-section:last-child{border-bottom:none;}
+  .price-row{display:flex;gap:10px;padding:10px 16px;}
+  .price-cell{flex:1;text-align:center;border-radius:9px;padding:8px 0;}
+  .price-cell .price-label{font-size:10px;margin-bottom:2px;opacity:.7;}
+  .price-cell .price-val{font-weight:800;font-size:13px;}
+  .empty-board{text-align:center;padding:50px 20px;color:#bbb;}
+
+  /* 사진 미리보기 */
+  .photo-preview{position:relative;}
+  .photo-preview img{width:100%;border-radius:12px;border:1.5px solid #A5D6A7;display:block;}
+  .photo-del{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:none;font-size:14px;font-weight:700;}
+  .photo-placeholder{background:#F5F5F5;border-radius:12px;height:110px;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:13px;}
+
+  /* 재시작 버튼 */
+  .btn-reset{width:100%;padding:13px;border-radius:14px;border:2.5px solid #4CAF50;background:#fff;color:#2E7D32;font-size:15px;font-weight:800;}
+</style>
+</head>
+<body>
+
+<!-- ── 헤더 ── -->
+<div class="header">
+  <div class="header-inner">
+    <div style="font-size:32px">🥪</div>
+    <h1>곡성 특산물로 만든<br>샌드위치 메뉴 개발</h1>
+    <p>4학년 사회 · 선택의 이유 · 곡성 삼기초</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-make" onclick="switchTab('make')">🥪 메뉴 만들기</button>
+    <button class="tab-btn inactive" id="tab-board" onclick="switchTab('board')">📋 친구 메뉴 보기</button>
+  </div>
+</div>
+
+<!-- ════════ 탭1: 메뉴 만들기 ════════ -->
+<div id="page-make" class="container">
+  <!-- 스텝 -->
+  <div class="steps">
+    <div class="step-item active" id="step1-indicator">
+      <div class="step-num">1</div>재료 선택
+    </div>
+    <span style="color:#ccc;font-size:16px">›</span>
+    <div class="step-item" id="step2-indicator">
+      <div class="step-num">2</div>메뉴 완성
+    </div>
+  </div>
+
+  <!-- STEP1 -->
+  <div id="step1">
+    <div class="info-box">
+      💡 <strong>재료를 골라요!</strong>&nbsp;
+      <span class="badge badge-gok">곡성</span>&nbsp;
+      <span class="badge badge-sam">삼기</span>
+      &nbsp;표시는 지역 특산물이에요. 선택하면 이유도 적을 수 있어요!
+    </div>
+    <div id="ingredient-area"></div>
+    <!-- 원가 미리보기 -->
+    <div class="cost-preview" id="cost-preview">
+      <div style="font-weight:800;color:#2E7D32;font-size:13px;margin-bottom:9px">🧾 예상 원가 미리보기</div>
+      <div class="cost-row"><span>재료 원가 합계</span><span id="prev-cost" style="font-weight:700"></span></div>
+      <div class="cost-row"><span>AI 추천 판매가</span><span id="prev-sale" style="font-weight:900;color:#FF6B35;font-size:15px"></span></div>
+      <div class="cost-bar"><div class="cost-fill" id="cost-fill-bar" style="width:0%"></div></div>
+      <div style="font-size:11px;color:#aaa;margin-top:3px" id="cost-rate-text"></div>
+    </div>
+    <button class="btn-main" id="btn-generate" onclick="generate()">빵 · 단백질 · 채소 · 소스를 골라야 해요</button>
+  </div>
+
+  <!-- STEP2 -->
+  <div id="step2" style="display:none">
+    <div class="loading" id="loading">
+      <div class="loading-emoji">🥪</div>
+      <div style="font-weight:800;font-size:18px;color:#2E7D32;margin-top:18px;margin-bottom:6px">메뉴를 만들고 있어요!</div>
+      <div style="font-size:13px;color:#bbb">AI가 이름과 소개를 준비 중이에요...</div>
+    </div>
+    <div class="result" id="result">
+      <div class="menu-card">
+        <!-- 일러스트 -->
+        <div class="card-illust"><svg id="sandwich-svg" width="100%" viewBox="0 0 320 185" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        <!-- 메뉴명 -->
+        <div class="card-section">
+          <div style="font-size:10px;color:#4CAF50;font-weight:700;letter-spacing:1.5px;margin-bottom:4px">✦ NEW MENU ✦</div>
+          <div id="menu-name-display" style="font-size:24px;font-weight:900;color:#222;margin-bottom:8px"></div>
+          <input id="menu-name-input" type="text" placeholder="메뉴 이름을 직접 바꿔봐요!" oninput="updateMenuName(this.value)"
+            style="width:100%;padding:8px 11px;border-radius:9px;border:2px solid #A5D6A7;font-size:13px;outline:none;color:#333;">
+        </div>
+        <!-- 재료 -->
+        <div class="card-section">
+          <div class="section-label">📋 재료</div>
+          <div id="result-tags"></div>
+        </div>
+        <!-- AI 소개 -->
+        <div class="card-section">
+          <div class="section-label">🤖 AI 메뉴 소개</div>
+          <p id="result-desc" style="margin:0;font-size:13px;color:#444;line-height:1.8"></p>
+          <p id="result-tip" style="margin:8px 0 0;font-size:12px;color:#7A5C00;background:#FFFBF0;border-radius:8px;padding:7px 10px;display:none"></p>
+        </div>
+        <!-- 나만의 소개글 -->
+        <div class="card-section" style="background:#FAFFF8">
+          <div style="font-size:12px;font-weight:800;color:#2E7D32;margin-bottom:10px">✍️ 나만의 메뉴 소개글</div>
+          <div class="mode-tabs">
+            <button class="mode-btn active" id="mode-text-btn" onclick="setMode('text')">⌨️ 직접 입력</button>
+            <button class="mode-btn" id="mode-photo-btn" onclick="setMode('photo')">📷 사진으로 올리기</button>
+          </div>
+          <div id="intro-text-area">
+            <textarea id="intro-text" rows="5" placeholder="이 샌드위치를 직접 소개해봐요!&#10;&#10;예) 이 샌드위치 이름은 '곡성 한우 멜론 샌드위치'예요.&#10;곡성에서 키운 한우와 달콤한 멜론을 넣어서 만들었어요.&#10;가격은 초등학생도 쉽게 살 수 있도록 정했어요!"
+              oninput="updateIntroPreview()"
+              style="width:100%;padding:10px 12px;border-radius:10px;border:2px solid #A5D6A7;font-size:13px;outline:none;line-height:1.75;color:#333;background:#fff;"></textarea>
+            <div id="intro-preview" style="display:none;margin-top:10px;background:#fff;border:1.5px solid #A5D6A7;border-radius:10px;padding:10px 13px">
+              <div style="font-size:10px;color:#4CAF50;font-weight:700;margin-bottom:5px;letter-spacing:1px">📄 미리보기</div>
+              <p id="intro-preview-text" style="margin:0;font-size:13px;color:#333;line-height:1.8;white-space:pre-wrap"></p>
+            </div>
+          </div>
+          <div id="intro-photo-area" style="display:none">
+            <div style="background:#F1F8E9;border:2px dashed #A5D6A7;border-radius:12px;padding:16px;text-align:center;margin-bottom:10px">
+              <div style="font-size:13px;color:#555;line-height:1.75;margin-bottom:12px">📝 종이에 소개글을 쓴 다음<br>사진을 찍어서 올려봐요!</div>
+              <button onclick="document.getElementById('photo-input').click()"
+                style="padding:10px 24px;border-radius:10px;border:none;background:#4CAF50;color:#fff;font-size:13px;font-weight:800;box-shadow:0 3px 10px rgba(76,175,80,.35)">📷 사진 선택하기</button>
+              <input id="photo-input" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" style="display:none">
+            </div>
+            <div id="photo-placeholder" class="photo-placeholder">사진이 여기에 나타나요</div>
+            <div id="photo-preview-box" class="photo-preview" style="display:none">
+              <img id="photo-preview-img" src="" alt="소개글 사진">
+              <button class="photo-del" onclick="removePhoto()">✕</button>
+            </div>
+          </div>
+        </div>
+        <!-- 선택 이유 -->
+        <div class="card-section" id="reasons-section" style="display:none">
+          <div class="section-label">🌾 지역 특산물 선택 이유</div>
+          <div id="reasons-display"></div>
+        </div>
+        <!-- 판매가 슬라이더 -->
+        <div class="card-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+            <span style="font-size:12px;font-weight:700;color:#888">💰 판매가 설정</span>
+            <span id="sale-display" style="font-size:22px;font-weight:900;color:#FF6B35"></span>
+          </div>
+          <input type="range" id="price-slider" oninput="updatePrice(this.value)">
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:#ccc;margin-top:2px">
+            <span>최소</span><span id="suggested-label"></span><span>최대</span>
+          </div>
+        </div>
+        <!-- 원가 분석 -->
+        <div class="card-section">
+          <div class="section-label">🧾 1인분 원가 분석</div>
+          <div id="cost-list"></div>
+          <div class="cost-summary">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+              <span style="color:#666">총 원가</span><span id="s-totalcost" style="font-weight:700"></span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+              <span style="color:#666">판매가</span><span id="s-saleprice" style="font-weight:800;color:#FF6B35"></span>
+            </div>
+            <div style="height:1px;background:#E8E8E8;margin:6px 0"></div>
+            <div style="display:flex;justify-content:space-between">
+              <span style="font-weight:700;font-size:13px">이익 (1개당)</span>
+              <span id="s-profit" style="font-weight:900;font-size:16px"></span>
+            </div>
+          </div>
+          <div class="profit-bar"><div class="profit-fill" id="profit-fill" style="width:0%"></div></div>
+          <div id="profit-msg" style="font-size:11px;color:#aaa;margin-top:3px"></div>
+        </div>
+      </div>
+
+      <!-- 공유 버튼 -->
+      <button class="btn-share" id="btn-share" onclick="savePost()">📤 친구들과 공유하기</button>
+      <div class="save-msg" id="save-msg" style="display:none"></div>
+
+      <!-- 발표 스크립트 -->
+      <div class="script-box">
+        <div style="font-weight:800;font-size:13px;color:#1565C0;margin-bottom:9px">🎤 발표할 때 이렇게 말해봐요!</div>
+        <div class="script-inner" id="script-text"></div>
+      </div>
+
+      <button class="btn-reset" onclick="resetAll()">🔄 다시 만들기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 탭2: 게시판 ════════ -->
+<div id="page-board" class="container" style="display:none">
+  <div class="board-header">
+    <div>
+      <div style="font-weight:900;font-size:16px;color:#2E7D32">📋 친구들의 메뉴 모음</div>
+      <div style="font-size:11px;color:#aaa;margin-top:2px" id="post-count">불러오는 중...</div>
+    </div>
+    <button onclick="loadPosts()" style="padding:7px 13px;border-radius:10px;border:2px solid #A5D6A7;background:#fff;color:#2E7D32;font-size:12px;font-weight:700">🔄 새로고침</button>
+  </div>
+  <div id="board-content"></div>
+</div>
+
+<script>
+// ── 구글 앱스크립트 URL (배포 후 여기에 붙여넣기) ──
+// ⬇⬇⬇ 아래 URL을 실제 배포 URL로 교체하세요 ⬇⬇⬇
+const GAS_URL = "https://script.google.com/a/macros/e.jne.go.kr/s/AKfycbzSYYNsXyfWDfJHprDK2OF8RsT5ePR-n74G3qD51myqhS9KW1h9MxCN7mkXgsNjFkp6/exec";
+
+// ── 재료 데이터 ──
+const INGREDIENTS = {
+  bread:   { label:"🍞 빵",      single:true,  required:true,  items:[
+    {id:"white",    emoji:"🍞", name:"식빵",              cost:300},
+    {id:"wheat",    emoji:"🌾", name:"통밀빵",            cost:450},
+    {id:"baguette", emoji:"🥖", name:"바게트",            cost:500},
+    {id:"bagel",    emoji:"🥯", name:"베이글",            cost:600},
+    {id:"baeksemi", emoji:"🌿", name:"곡성 백세미빵",     cost:650, local:true, region:"곡성"},
+  ]},
+  protein: { label:"🥩 단백질",  single:false, required:true,  items:[
+    {id:"ham",       emoji:"🥓", name:"햄",       cost:500},
+    {id:"egg",       emoji:"🥚", name:"달걀",     cost:200},
+    {id:"tuna",      emoji:"🐟", name:"참치",     cost:600},
+    {id:"chicken",   emoji:"🍗", name:"닭가슴살", cost:700},
+    {id:"tofu",      emoji:"🤍", name:"두부",     cost:250},
+    {id:"gokhanwoo", emoji:"🐄", name:"곡성 한우",cost:1200, local:true, region:"곡성"},
+  ]},
+  veggie:  { label:"🥬 채소·과일", single:false, required:true, items:[
+    {id:"lettuce",        emoji:"🥬", name:"양상추",        cost:150},
+    {id:"cucumber",       emoji:"🥒", name:"오이",          cost:120},
+    {id:"onion",          emoji:"🧅", name:"양파",          cost:100},
+    {id:"corn",           emoji:"🌽", name:"옥수수",        cost:150},
+    {id:"avocado",        emoji:"🥑", name:"아보카도",      cost:600},
+    {id:"gok_melon",      emoji:"🍈", name:"곡성 멜론",     cost:550, local:true, region:"곡성"},
+    {id:"gok_strawberry", emoji:"🍓", name:"곡성 딸기",     cost:420, local:true, region:"곡성"},
+    {id:"gok_toran",      emoji:"🌿", name:"곡성 토란",     cost:380, local:true, region:"곡성"},
+    {id:"gok_maesil",     emoji:"🫒", name:"곡성 매실",     cost:320, local:true, region:"곡성"},
+    {id:"gok_apple",      emoji:"🍎", name:"곡성 사과",     cost:400, local:true, region:"곡성"},
+    {id:"gok_pear",       emoji:"🍐", name:"곡성 배",       cost:350, local:true, region:"곡성"},
+    {id:"gok_blueberry",  emoji:"🫐", name:"곡성 블루베리", cost:480, local:true, region:"곡성"},
+  ]},
+  sauce:   { label:"🧴 소스",    single:false, required:true,  items:[
+    {id:"mayo",    emoji:"🤍", name:"마요네즈",              cost:100},
+    {id:"mustard", emoji:"💛", name:"머스터드",              cost:100},
+    {id:"ketchup", emoji:"❤️", name:"케첩",                  cost:80},
+    {id:"honey",   emoji:"🍯", name:"허니머스터드",          cost:150},
+    {id:"pesto",   emoji:"💚", name:"삼기 텃밭 바질 페스토", cost:280, local:true, region:"삼기"},
+  ]},
+  extra:   { label:"✨ 특별 재료", single:false, required:false, items:[
+    {id:"cheese", emoji:"🧀", name:"치즈",   cost:400},
+    {id:"bacon",  emoji:"🥩", name:"베이컨", cost:600},
+    {id:"pickle", emoji:"🫙", name:"피클",   cost:150},
+    {id:"olive",  emoji:"🫒", name:"올리브", cost:300},
+  ]},
+};
+const FIXED_COST = 300;
+
+// ── 상태 ──
+let selState = {bread:null, protein:[], veggie:[], sauce:[], extra:[]};
+let reasons  = {};
+let resultData = null;
+let currentSalePrice = 0;
+let introMode = "text";
+let introImgData = null;
+
+// ── 유틸 ──
+function formatWon(n){ return Number(n).toLocaleString("ko-KR")+"원"; }
+function calcSuggestedPrice(cost){ return Math.max(Math.ceil(cost*2.7/100)*100, 2500); }
+function getItem(id){
+  for(const cat of Object.values(INGREDIENTS)){
+    const f = cat.items.find(i=>i.id===id);
+    if(f) return f;
+  }
+  return null;
+}
+function calcCost(){
+  let t = FIXED_COST;
+  if(selState.bread) t += getItem(selState.bread)?.cost||0;
+  ["protein","veggie","sauce","extra"].forEach(c=>
+    selState[c].forEach(id=>{ t += getItem(id)?.cost||0; })
+  );
+  return t;
+}
+function getAllItems(){
+  return [selState.bread,...selState.protein,...selState.veggie,...selState.sauce,...selState.extra]
+    .filter(Boolean).map(getItem).filter(Boolean);
+}
+function allReady(){
+  return selState.bread && selState.protein.length>0 && selState.veggie.length>0 && selState.sauce.length>0;
+}
+
+// ── 재료 UI 렌더링 ──
+function buildIngredients(){
+  const area = document.getElementById("ingredient-area");
+  area.innerHTML = "";
+  for(const [cat, {label, single, required, items}] of Object.entries(INGREDIENTS)){
+    const div = document.createElement("div");
+    div.style.marginBottom = "20px";
+    const reqText = required ? (single?"1개 필수":"여러 개 필수") : "선택 사항";
+    const reqClass= required ? (single?"req-single":"req-multi") : "req-opt";
+    div.innerHTML = `<div class="cat-label"><span>${label}</span><span class="req-badge ${reqClass}">${reqText}</span></div>`;
+    const grid = document.createElement("div");
+    grid.className = "item-grid";
+    items.forEach(item=>{
+      const btn = document.createElement("button");
+      btn.className = "item-btn" + (item.local?" local":"");
+      btn.id = "btn_"+item.id;
+      btn.innerHTML = `
+        ${item.local?`<span class="item-badge" style="background:${item.region==="곡성"?"#2E7D32":"#558B2F"}">${item.region}</span>`:""}
+        <span class="item-emoji">${item.emoji}</span>
+        <span class="item-name">${item.name.replace("곡성 ","").replace("삼기 텃밭 ","")}</span>
+        <span class="item-cost">${formatWon(item.cost)}</span>
+      `;
+      btn.onclick = ()=>toggleItem(cat, item.id);
+      grid.appendChild(btn);
+    });
+    div.appendChild(grid);
+    // 이유 입력 컨테이너
+    const reasonContainer = document.createElement("div");
+    reasonContainer.id = "reasons_"+cat;
+    div.appendChild(reasonContainer);
+    area.appendChild(div);
+  }
+}
+
+function toggleItem(cat, id){
+  if(INGREDIENTS[cat].single){
+    selState[cat] = selState[cat]===id ? null : id;
+  } else {
+    const arr = selState[cat];
+    if(arr.includes(id)) selState[cat] = arr.filter(x=>x!==id);
+    else selState[cat] = [...arr, id];
+  }
+  renderSelections();
+}
+
+function renderSelections(){
+  for(const [cat, {single, items}] of Object.entries(INGREDIENTS)){
+    items.forEach(item=>{
+      const btn = document.getElementById("btn_"+item.id);
+      if(!btn) return;
+      const isSel = single ? selState[cat]===item.id : selState[cat].includes(item.id);
+      btn.className = "item-btn" + (item.local?" local":"") + (isSel?" selected":"");
+    });
+    // 선택된 지역 특산물 이유 입력 박스
+    const container = document.getElementById("reasons_"+cat);
+    if(!container) continue;
+    container.innerHTML="";
+    items.filter(i=>i.local).forEach(item=>{
+      const isSel = single ? selState[cat]===item.id : selState[cat].includes(item.id);
+      if(!isSel) return;
+      const box = document.createElement("div");
+      box.className="reason-box";
+      box.style.marginTop="9px";
+      box.innerHTML=`<label>${item.emoji} ${item.name} — 선택한 이유는?</label>
+        <textarea rows="2" placeholder="예) 곡성에서 직접 기른 특산물이라 신선하고 특별할 것 같아서 선택했어요!"
+          oninput="reasons['${item.id}']=this.value">${reasons[item.id]||""}</textarea>`;
+      container.appendChild(box);
+    });
+  }
+  updateCostPreview();
+  const btn = document.getElementById("btn-generate");
+  if(allReady()){
+    btn.className="btn-main ready";
+    btn.textContent="🪄 메뉴 완성하기!";
+  } else {
+    btn.className="btn-main";
+    btn.textContent="빵 · 단백질 · 채소 · 소스를 골라야 해요";
+  }
+}
+
+function updateCostPreview(){
+  const box = document.getElementById("cost-preview");
+  if(!allReady()){ box.classList.remove("show"); return; }
+  box.classList.add("show");
+  const cost = calcCost();
+  const sug  = calcSuggestedPrice(cost);
+  document.getElementById("prev-cost").textContent = formatWon(cost);
+  document.getElementById("prev-sale").textContent = formatWon(sug);
+  const pct = Math.min((cost/sug)*100,100);
+  document.getElementById("cost-fill-bar").style.width = pct+"%";
+  document.getElementById("cost-rate-text").textContent =
+    `원가율 ${Math.round(pct)}% · 예상 이익 ${formatWon(sug-cost)}`;
+}
+
+// ── SVG 샌드위치 ──
+function drawSandwich(items, label){
+  const has=(...ids)=>ids.some(id=>items.find(i=>i.id===id));
+  const vc=has("gok_strawberry","gok_melon")?"#FFB3C6":has("gok_blueberry")?"#B39DDB":has("gok_apple")?"#FF8A80":has("lettuce","gok_toran")?"#81C784":"#A5D6A7";
+  const pc=has("gokhanwoo")?"#BF360C":has("egg")?"#FDD835":has("tuna")?"#80DEEA":"#FFAB91";
+  const sc=has("ketchup")?"#EF5350":has("pesto")?"#66BB6A":has("honey")?"#FFD54F":"#FFF9C4";
+  const bc=has("baeksemi")?"#D7CCC8":"#FFCC80";
+  const bd=has("baeksemi")?"#BCAAA4":"#FFA726";
+  const lbl=(label||"나만의 샌드위치").length>12?(label||"나만의 샌드위치").slice(0,12)+"…":(label||"나만의 샌드위치");
+  const dots=[68,93,118,142,166,190,215,240,263].map(x=>`<ellipse cx="${x}" cy="49" rx="4" ry="2.5" fill="rgba(255,255,255,0.68)"/>`).join("");
+  const vdots=[54,82,112,142,172,202,232,262].map(x=>`<ellipse cx="${x}" cy="126" rx="10" ry="6" fill="rgba(255,255,255,0.28)"/>`).join("");
+  document.getElementById("sandwich-svg").innerHTML=`
+    <ellipse cx="160" cy="179" rx="130" ry="8" fill="rgba(0,0,0,0.1)"/>
+    <rect x="28" y="140" width="264" height="32" rx="16" fill="${bc}"/>
+    <rect x="28" y="140" width="264" height="13" rx="6" fill="${bd}" opacity="0.45"/>
+    <rect x="34" y="116" width="252" height="20" rx="5" fill="${vc}"/>
+    ${vdots}
+    <rect x="34" y="94" width="252" height="23" rx="4" fill="${pc}" opacity="0.92"/>
+    <path d="M38 94 Q80 87 120 93 Q160 87 200 93 Q240 87 282 94" stroke="${sc}" stroke-width="7" fill="none" opacity="0.9" stroke-linecap="round"/>
+    <rect x="30" y="54" width="260" height="40" rx="20" fill="${bc}"/>
+    <ellipse cx="160" cy="54" rx="130" ry="20" fill="${bd}" opacity="0.28"/>
+    <ellipse cx="160" cy="54" rx="130" ry="20" fill="${bc}" opacity="0.5"/>
+    ${dots}
+    <rect x="66" y="6" width="188" height="34" rx="17" fill="rgba(0,0,0,0.44)"/>
+    <text x="160" y="28" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold" font-family="'Apple SD Gothic Neo',sans-serif">${lbl}</text>
+  `;
+}
+
+function updateMenuName(val){
+  document.getElementById("menu-name-display").textContent = val || (resultData?.name||"");
+  drawSandwich(resultData?.items||[], val || resultData?.name||"");
+  buildScript();
+}
+
+// ── AI 생성 ──
+async function generate(){
+  if(!allReady()) return;
+  document.getElementById("step1").style.display="none";
+  document.getElementById("step2").style.display="block";
+  document.getElementById("loading").classList.add("show");
+  document.getElementById("result").classList.remove("show");
+  document.getElementById("step1-indicator").classList.remove("active");
+  document.getElementById("step2-indicator").classList.add("active");
+
+  const items     = getAllItems();
+  const names     = items.map(i=>i.name).join(", ");
+  const localNames= items.filter(i=>i.local).map(i=>`${i.name}(${i.region})`).join(", ");
+  const reasonTxt = items.filter(i=>i.local&&reasons[i.id]).map(i=>`- ${i.name}: ${reasons[i.id]}`).join("\n")||"없음";
+  const totalCost = calcCost();
+  const sug       = calcSuggestedPrice(totalCost);
+
+  const prompt=`초등학교 4학년 사회 수업 - 선택의 이유를 배우는 샌드위치 신메뉴 만들기.
+사용 재료: ${names}
+곡성·삼기 지역 특산물: ${localNames||"없음"}
+재료 선택 이유: ${reasonTxt}
+재료 원가(1인분): ${formatWon(totalCost)}
+추천 판매가: ${formatWon(sug)}
+아래 JSON만 반환해. 다른 말 절대 쓰지 마:
+{"name":"메뉴 이름(10자 이내, 곡성·삼기 느낌, 귀엽고 창의적)","desc":"초등학생이 이해할 수 있는 설명 2문장.","tip":"맛있게 먹는 팁 한 줄"}`;
+
+  let name="나만의 샌드위치", desc="곡성의 신선한 재료로 만든 샌드위치예요!", tip="";
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:600,messages:[{role:"user",content:prompt}]}),
+    });
+    const data=await res.json();
+    const txt=data.content?.map(c=>c.text||"").join("")||"";
+    const p=JSON.parse(txt.replace(/```json|```/g,"").trim());
+    name=p.name||name; desc=p.desc||desc; tip=p.tip||"";
+  }catch(e){ console.error(e); }
+
+  resultData = { name, desc, tip, items, localItems: items.filter(i=>i.local), totalCost, suggestedPrice: sug };
+  currentSalePrice = sug;
+  renderResult();
+}
+
+function renderResult(){
+  const {name,desc,tip,items,localItems,totalCost,suggestedPrice}=resultData;
+
+  document.getElementById("loading").classList.remove("show");
+  document.getElementById("result").classList.add("show");
+
+  // SVG
+  drawSandwich(items, name);
+  // 이름
+  document.getElementById("menu-name-display").textContent = name;
+  document.getElementById("menu-name-input").value = name;
+  // 태그
+  const tags = document.getElementById("result-tags");
+  tags.innerHTML = items.map(i=>`<span class="tag ${i.local?"tag-local":"tag-normal"}">${i.emoji} ${i.name}</span>`).join("");
+  // AI 소개
+  document.getElementById("result-desc").textContent = desc;
+  const tipEl = document.getElementById("result-tip");
+  if(tip){ tipEl.textContent="💡 "+tip; tipEl.style.display="block"; } else { tipEl.style.display="none"; }
+  // 선택 이유
+  const rSec = document.getElementById("reasons-section");
+  const rDisp= document.getElementById("reasons-display");
+  const withReason = localItems.filter(i=>reasons[i.id]);
+  if(withReason.length>0){
+    rDisp.innerHTML=withReason.map(i=>`
+      <div style="background:#F1F8E9;border:1.5px solid #A5D6A7;border-radius:9px;padding:8px 11px;margin-bottom:7px">
+        <div style="font-size:12px;font-weight:700;color:#2E7D32;margin-bottom:3px">${i.emoji} ${i.name}</div>
+        <p style="margin:0;font-size:12px;color:#555;line-height:1.65">"${reasons[i.id]}"</p>
+      </div>`).join("");
+    rSec.style.display="block";
+  } else { rSec.style.display="none"; }
+  // 슬라이더
+  const slider = document.getElementById("price-slider");
+  slider.min   = Math.max(totalCost+100,1000);
+  slider.max   = Math.round(totalCost*5/100)*100;
+  slider.step  = 100;
+  slider.value = suggestedPrice;
+  currentSalePrice = suggestedPrice;
+  document.getElementById("suggested-label").textContent = "추천 "+formatWon(suggestedPrice);
+  // 원가 표시
+  renderCostSection();
+  buildScript();
+}
+
+function updatePrice(val){
+  currentSalePrice = Number(val);
+  renderCostSection();
+  buildScript();
+}
+
+function renderCostSection(){
+  const {items,totalCost}=resultData;
+  const sale=currentSalePrice, profit=sale-totalCost;
+  // 원가 리스트
+  const list=document.getElementById("cost-list");
+  list.innerHTML=items.map(i=>`
+    <div class="cost-item ${i.local?"local":""}">
+      <span>${i.emoji} ${i.name}</span>
+      <span>${formatWon(i.cost)}</span>
+    </div>`).join("")+`
+    <div class="cost-item">
+      <span>📦 포장재·조리비</span><span>${formatWon(FIXED_COST)}</span>
+    </div>`;
+  // 합계
+  document.getElementById("sale-display").textContent = formatWon(sale);
+  document.getElementById("s-totalcost").textContent  = formatWon(totalCost);
+  document.getElementById("s-saleprice").textContent  = formatWon(sale);
+  const profitEl = document.getElementById("s-profit");
+  profitEl.textContent = formatWon(profit);
+  profitEl.style.color = profit>=0?"#4CAF50":"#F44336";
+  // 게이지
+  const ratio = totalCost/sale;
+  const pct   = Math.min(ratio*100,100);
+  const fill  = document.getElementById("profit-fill");
+  fill.style.width = pct+"%";
+  fill.style.background = ratio<0.45?"#4CAF50":ratio<0.65?"#FF9800":"#F44336";
+  document.getElementById("profit-msg").textContent =
+    `원가율 ${Math.round(pct)}% · ${ratio<0.45?"✅ 이익률 최고!":ratio<0.65?"👍 적당한 이익률":"⚠️ 원가가 높아요!"}`;
+}
+
+function buildScript(){
+  const {localItems,totalCost}=resultData;
+  const name = document.getElementById("menu-name-input").value || resultData.name;
+  const sale = currentSalePrice;
+  const profit = sale-totalCost;
+  const withReason = localItems.filter(i=>reasons[i.id]);
+  let txt = `"제 메뉴 이름은 <strong style="color:#2E7D32">'${name}'</strong>입니다.`;
+  if(localItems.length>0) txt+=` 곡성·삼기의 <strong>${localItems.map(i=>i.name).join(", ")}</strong>을(를) 활용했어요.<br>`;
+  if(withReason.length>0) txt+=`제가 이 재료를 고른 이유는 "<strong>${reasons[withReason[0].id]}</strong>"이에요.<br>`;
+  txt+=`재료 원가는 <strong>${formatWon(totalCost)}</strong>, 판매가는 <strong style="color:#FF6B35">${formatWon(sale)}</strong>이고, 1개 팔면 <strong style="color:#4CAF50">${formatWon(profit)}</strong>을 벌 수 있어요!"`;
+  document.getElementById("script-text").innerHTML = txt;
+}
+
+// ── 소개 모드 전환 ──
+function setMode(m){
+  introMode=m;
+  document.getElementById("intro-text-area").style.display   = m==="text" ?"block":"none";
+  document.getElementById("intro-photo-area").style.display  = m==="photo"?"block":"none";
+  document.getElementById("mode-text-btn").className  = "mode-btn"+(m==="text" ?" active":"");
+  document.getElementById("mode-photo-btn").className = "mode-btn"+(m==="photo"?" active":"");
+}
+
+function updateIntroPreview(){
+  const val = document.getElementById("intro-text").value;
+  const prev = document.getElementById("intro-preview");
+  if(val.trim()){
+    prev.style.display="block";
+    document.getElementById("intro-preview-text").textContent=val;
+  } else { prev.style.display="none"; }
+}
+
+// ── 사진 처리 ──
+function handlePhoto(e){
+  const file=e.target.files?.[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      const canvas=document.createElement("canvas");
+      const MAX=600, ratio=Math.min(MAX/img.width,MAX/img.height,1);
+      canvas.width=Math.round(img.width*ratio); canvas.height=Math.round(img.height*ratio);
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      introImgData=canvas.toDataURL("image/jpeg",0.7);
+      document.getElementById("photo-placeholder").style.display="none";
+      document.getElementById("photo-preview-box").style.display="block";
+      document.getElementById("photo-preview-img").src=introImgData;
+    };
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function removePhoto(){
+  introImgData=null;
+  document.getElementById("photo-placeholder").style.display="flex";
+  document.getElementById("photo-preview-box").style.display="none";
+  document.getElementById("photo-input").value="";
+}
+
+// ── 공유 저장 ──
+async function savePost(){
+  const introText = document.getElementById("intro-text").value.trim();
+  if(!introText && !introImgData){
+    showSaveMsg("소개글을 쓰거나 사진을 올린 뒤 저장해요!", "#F44336"); return;
+  }
+  const btn=document.getElementById("btn-share");
+  btn.disabled=true; btn.textContent="저장 중...";
+
+  const menuName = document.getElementById("menu-name-input").value || resultData.name;
+  const post={
+    id:   Date.now()+"_"+Math.random().toString(36).slice(2,6),
+    ts:   Date.now(),
+    menuName,
+    items:     JSON.stringify(resultData.items.map(i=>({emoji:i.emoji,name:i.name,local:!!i.local}))),
+    introText: introText,
+    introImg:  introImgData||"",
+    totalCost: resultData.totalCost,
+    salePrice: currentSalePrice,
+    profit:    currentSalePrice-resultData.totalCost,
+    reasons:   JSON.stringify(resultData.localItems.filter(i=>reasons[i.id]).map(i=>({name:i.name,reason:reasons[i.id]}))),
+  };
+
+  try{
+    await fetch(GAS_URL, {
+      method:"POST",
+      headers:{"Content-Type":"text/plain"},
+      body: JSON.stringify({action:"post", data:post}),
+      mode:"no-cors",
+    });
+    showSaveMsg("✅ 저장됐어요! '친구 메뉴 보기'에서 확인해봐요.", "#2E7D32");
+  }catch(e){
+    showSaveMsg("❌ 저장 실패. 다시 시도해봐요.", "#F44336");
+  }
+  btn.disabled=false; btn.textContent="📤 친구들과 공유하기";
+}
+
+function showSaveMsg(msg, color){
+  const el=document.getElementById("save-msg");
+  el.textContent=msg; el.style.color=color; el.style.display="block";
+  setTimeout(()=>{ el.style.display="none"; },3500);
+}
+
+// ── 게시판 ──
+async function loadPosts(){
+  document.getElementById("post-count").textContent="불러오는 중...";
+  document.getElementById("board-content").innerHTML=`<div style="text-align:center;padding:40px 0;color:#aaa;font-size:14px">불러오는 중...</div>`;
+  try{
+    const res=await fetch(GAS_URL+"?action=get");
+    const data=await res.json();
+    const posts=Array.isArray(data)?data:[];
+    renderBoard(posts);
+  }catch(e){
+    document.getElementById("board-content").innerHTML=`<div style="text-align:center;padding:40px;color:#aaa">데이터를 불러오지 못했어요.<br>새로고침을 눌러봐요!</div>`;
+    document.getElementById("post-count").textContent="";
+  }
+}
+
+function renderBoard(posts){
+  document.getElementById("post-count").textContent=`총 ${posts.length}개의 메뉴`;
+  const area=document.getElementById("board-content");
+  if(posts.length===0){
+    area.innerHTML=`<div class="empty-board"><div style="font-size:48px;margin-bottom:12px">🥪</div><div style="font-size:15px;font-weight:700;margin-bottom:6px;color:#aaa">아직 공유된 메뉴가 없어요</div><div style="font-size:13px">메뉴를 완성하고 공유해봐요!</div></div>`;
+    return;
+  }
+  area.innerHTML=posts.map(post=>{
+    let items=[],reas=[];
+    try{items=typeof post.items==="string"?JSON.parse(post.items):post.items||[];}catch{}
+    try{reas=typeof post.reasons==="string"?JSON.parse(post.reasons):post.reasons||[];}catch{}
+    const dateStr=post.ts?new Date(Number(post.ts)).toLocaleDateString("ko-KR",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+    const tags=items.map(i=>`<span class="tag ${i.local?"tag-local":"tag-normal"}" style="font-size:11px;padding:2px 9px">${i.emoji} ${i.name}</span>`).join("");
+    const reasonsHtml=reas.length>0?`<div class="post-section" style="background:#FAFFF8">${reas.map(r=>`<div style="font-size:12px;color:#555;margin-bottom:3px">🌾 <strong style="color:#2E7D32">${r.name}</strong> — "${r.reason}"</div>`).join("")}</div>`:"";
+    const introHtml=post.introText?`<div class="post-section"><div style="font-size:10px;font-weight:700;color:#888;margin-bottom:5px">✍️ 소개글</div><p style="margin:0;font-size:13px;color:#333;line-height:1.8;white-space:pre-wrap">${post.introText}</p></div>`:"";
+    const imgHtml=post.introImg?`<div class="post-section"><div style="font-size:10px;font-weight:700;color:#888;margin-bottom:6px">📷 손으로 쓴 소개글</div><img src="${post.introImg}" style="width:100%;border-radius:10px;border:1.5px solid #A5D6A7;display:block" alt="소개글"></div>`:"";
+    return `<div class="post-card">
+      <div class="post-head">
+        <div style="font-size:17px;font-weight:900;color:#fff">🥪 ${post.menuName||""}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.78);margin-top:3px">${dateStr}</div>
+      </div>
+      ${tags?`<div class="post-section">${tags}</div>`:""}
+      ${introHtml}${imgHtml}${reasonsHtml}
+      <div class="price-row">
+        <div class="price-cell" style="background:#F5F5F5"><div class="price-label" style="color:#888">원가</div><div class="price-val" style="color:#444">${formatWon(post.totalCost||0)}</div></div>
+        <div class="price-cell" style="background:#FFF0EB"><div class="price-label" style="color:#FF6B35">판매가</div><div class="price-val" style="color:#FF6B35">${formatWon(post.salePrice||0)}</div></div>
+        <div class="price-cell" style="background:#E8F5E9"><div class="price-label" style="color:#2E7D32">이익</div><div class="price-val" style="color:#2E7D32">${formatWon(post.profit||0)}</div></div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ── 탭 전환 ──
+function switchTab(t){
+  document.getElementById("page-make").style.display  = t==="make" ?"block":"none";
+  document.getElementById("page-board").style.display = t==="board"?"block":"none";
+  document.getElementById("tab-make").className  = "tab-btn "+(t==="make" ?"active":"inactive");
+  document.getElementById("tab-board").className = "tab-btn "+(t==="board"?"active":"inactive");
+  if(t==="board") loadPosts();
+}
+
+// ── 리셋 ──
+function resetAll(){
+  selState={bread:null,protein:[],veggie:[],sauce:[],extra:[]};
+  reasons={}; resultData=null; currentSalePrice=0; introMode="text"; introImgData=null;
+  document.getElementById("step1").style.display="block";
+  document.getElementById("step2").style.display="none";
+  document.getElementById("step1-indicator").classList.add("active");
+  document.getElementById("step2-indicator").classList.remove("active");
+  document.getElementById("intro-text").value="";
+  document.getElementById("intro-preview").style.display="none";
+  removePhoto();
+  setMode("text");
+  renderSelections();
+}
+
+// ── 초기화 ──
+buildIngredients();
+renderSelections();
+</script>
+</body>
+</html>
